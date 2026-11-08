@@ -17,6 +17,7 @@
    :maxdepth: 2
 
    testing-overview
+   clang-format
    sparse
    kcov
    gcov
@@ -29,7 +30,6 @@
 Todolist:
 
 * checkpatch
-* clang-format
 * coccinelle
 * context-analysis
 * lkmm/index
