@@ -17,6 +17,7 @@
 #include <net/netfilter/nf_recursion.h>
 #include <net/neighbour.h>
 #include <net/ip.h>
+#include <net/sock.h>
 
 struct nft_fwd_netdev {
 	u8	sreg_dev;
@@ -166,6 +167,9 @@ static void nft_fwd_neigh_eval(const struct nft_expr *expr,
 		verdict = NF_DROP;
 		goto out;
 	}
+
+	if (unlikely(skb_sk_is_prefetched(skb)))
+		skb_orphan(skb);
 
 	hh_len = LL_RESERVED_SPACE(dev);
 	if (unlikely(skb_headroom(skb) < hh_len && dev->header_ops)) {

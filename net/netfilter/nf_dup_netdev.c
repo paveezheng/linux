@@ -9,6 +9,7 @@
 #include <linux/netlink.h>
 #include <linux/netfilter.h>
 #include <linux/netfilter/nf_tables.h>
+#include <net/sock.h>
 #include <net/netfilter/nf_tables.h>
 #include <net/netfilter/nf_tables_offload.h>
 #include <net/netfilter/nf_dup_netdev.h>
@@ -49,6 +50,9 @@ void nf_fwd_netdev_egress(const struct nft_pktinfo *pkt, int oif)
 		kfree_skb(pkt->skb);
 		return;
 	}
+
+	if (unlikely(skb_sk_is_prefetched(pkt->skb)))
+		skb_orphan(pkt->skb);
 
 	nf_do_netdev_egress(pkt->skb, dev, nft_hook(pkt));
 }
