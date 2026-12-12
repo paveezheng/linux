@@ -23240,6 +23240,13 @@ static int check_attach_btf_id(struct bpf_verifier_env *env)
 		return -EINVAL;
 	}
 
+	if (prog->type == BPF_PROG_TYPE_TRACING) {
+		if (bpf_d_path_allowed(prog))
+			prog->aux->tracing_helper_flags |= BPF_TRACING_HELPER_D_PATH;
+		if (bpf_sk_storage_tracing_allowed(prog))
+			prog->aux->tracing_helper_flags |= BPF_TRACING_HELPER_SK_STORAGE;
+	}
+
 	/*
 	 * We don't get trampoline for tracing_multi programs at this point,
 	 * it's done when tracing_multi link is created.

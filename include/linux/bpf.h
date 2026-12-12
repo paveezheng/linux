@@ -1873,6 +1873,12 @@ enum bpf_sig_keyring {
 	BPF_SIG_KEYRING_BPF,
 };
 
+/* Attach-point-specific helper permissions for kernel-function tracing progs */
+enum {
+	BPF_TRACING_HELPER_D_PATH	= BIT(0),
+	BPF_TRACING_HELPER_SK_STORAGE	= BIT(1),
+};
+
 struct bpf_prog_aux {
 	atomic64_t refcnt;
 	u32 used_map_cnt;
@@ -1903,6 +1909,7 @@ struct bpf_prog_aux {
 	enum bpf_prog_type saved_dst_ctx_type;
 	enum bpf_prog_type saved_dst_prog_type;
 	enum bpf_attach_type saved_dst_attach_type;
+	u32 tracing_helper_flags;
 	bool verifier_zext; /* Zero extensions has been inserted by verifier. */
 	bool dev_bound; /* Program is bound to the netdev. */
 	bool offload_requested; /* Program is bound and offloaded to the netdev. */
@@ -4204,6 +4211,24 @@ extern const struct bpf_func_proto bpf_cgrp_storage_delete_proto;
 
 const struct bpf_func_proto *tracing_prog_func_proto(
   enum bpf_func_id func_id, const struct bpf_prog *prog);
+
+#ifdef CONFIG_BPF_EVENTS
+bool bpf_d_path_allowed(const struct bpf_prog *prog);
+#else
+static inline bool bpf_d_path_allowed(const struct bpf_prog *prog)
+{
+	return false;
+}
+#endif
+
+#if defined(CONFIG_NET) && defined(CONFIG_BPF_SYSCALL)
+bool bpf_sk_storage_tracing_allowed(const struct bpf_prog *prog);
+#else
+static inline bool bpf_sk_storage_tracing_allowed(const struct bpf_prog *prog)
+{
+	return false;
+}
+#endif
 
 /* Shared helpers among cBPF and eBPF. */
 void bpf_user_rnd_init_once(void);
