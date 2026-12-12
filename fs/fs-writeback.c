@@ -593,6 +593,7 @@ void inode_switch_wbs_work_fn(struct work_struct *work)
 	struct bdi_writeback *new_wb = container_of(work, struct bdi_writeback,
 						    switch_work);
 	struct inode_switch_wbs_context *isw, *next_isw;
+	struct backing_dev_info *bdi;
 	struct llist_node *list;
 
 	list = llist_del_all(&new_wb->switch_wbs_ctxs);
@@ -604,9 +605,13 @@ void inode_switch_wbs_work_fn(struct work_struct *work)
 		return;
 
 	/*
-	 * Grab our reference to wb so that it cannot get freed under us
-	 * after we process all the isw items.
+	 * Grab our references to bdi and wb so that neither can get freed
+	 * under us after we process all the isw items. Pinning bdi
+	 * unconditionally keeps the root wb (&bdi->wb) alive as well, since
+	 * wb_get() is a no-op for it.
 	 */
+	bdi = new_wb->bdi;
+	bdi_get(bdi);
 	wb_get(new_wb);
 	/*
 	 * In addition to synchronizing among switchers, I_WB_SWITCH
@@ -620,6 +625,7 @@ void inode_switch_wbs_work_fn(struct work_struct *work)
 	llist_for_each_entry_safe(isw, next_isw, list, list)
 		process_inode_switch_wbs(new_wb, isw);
 	wb_put(new_wb);
+	bdi_put(bdi);
 }
 
 static bool inode_prepare_wbs_switch(struct inode *inode,
