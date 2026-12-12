@@ -14,6 +14,7 @@
 #include <linux/skbuff.h>
 #include <linux/if_vlan.h>
 #include <linux/netfilter_bridge.h>
+#include <net/sock.h>
 #include "br_private.h"
 
 struct br_fwd_dst {
@@ -110,6 +111,8 @@ static void __br_forward(const struct br_fwd_dst *fwd,
 			kfree_skb(skb);
 			return;
 		}
+		if (unlikely(skb_sk_is_prefetched(skb)))
+			skb_orphan(skb);
 		br_hook = NF_BR_FORWARD;
 		skb_forward_csum(skb);
 		net = dev_net(indev);
