@@ -1069,10 +1069,11 @@ struct perf_event_context {
 	 * should be avoided.
 	 *
 	 * Sum (event->pending_work + events with
-	 *    (attr->inherit && (attr->sample_type & PERF_SAMPLE_READ)))
+	 *    (attr->inherit && (attr->sigtrap ||
+	 *                       (attr->sample_type & PERF_SAMPLE_READ))))
 	 *
 	 * The SIGTRAP is targeted at ctx->task, as such it won't do changing
-	 * that until the signal is delivered.
+	 * that while a sigtrap event is attached or pending delivery.
 	 */
 	local_t				nr_no_switch_fast;
 };
