@@ -491,7 +491,7 @@ static int ipv6_rpl_srh_rcv(struct sk_buff *skb, struct inet6_dev *idev)
 	struct ipv6_rpl_sr_hdr *hdr, *ohdr, *chdr;
 	struct inet6_skb_parm *opt = IP6CB(skb);
 	struct net *net = dev_net(skb->dev);
-	struct ipv6hdr *oldhdr;
+	struct ipv6hdr oldhdr;
 	unsigned int chdr_len;
 	struct in6_addr addr;
 	unsigned char *buf;
@@ -600,14 +600,14 @@ looped_back:
 		return -1;
 	}
 
-	oldhdr = ipv6_hdr(skb);
+	oldhdr = *ipv6_hdr(skb);
 
 	skb_push(skb, chdr_len);
 	skb_reset_network_header(skb);
 	skb_mac_header_rebuild(skb);
 	skb_set_transport_header(skb, sizeof(struct ipv6hdr));
 
-	memmove(ipv6_hdr(skb), oldhdr, sizeof(struct ipv6hdr));
+	memcpy(ipv6_hdr(skb), &oldhdr, sizeof(struct ipv6hdr));
 	memcpy(skb_transport_header(skb), chdr, (chdr->hdrlen + 1) << 3);
 
 	ipv6_hdr(skb)->daddr = addr;
