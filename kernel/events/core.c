@@ -3562,6 +3562,7 @@ static int perf_event_modify_attr(struct perf_event *event,
 				  struct perf_event_attr *attr)
 {
 	int (*func)(struct perf_event *, struct perf_event_attr *);
+	struct perf_event_attr orig_attr;
 	struct perf_event *child;
 	int err;
 
@@ -3585,15 +3586,21 @@ static int perf_event_modify_attr(struct perf_event *event,
 	 * modification, which will validate that final attributes match the
 	 * source attributes after all relevant attributes have been copied.
 	 */
+	perf_event_modify_copy_attr(&orig_attr, &event->attr);
 	perf_event_modify_copy_attr(&event->attr, attr);
 	err = func(event, attr);
-	if (err)
+	if (err) {
+		perf_event_modify_copy_attr(&event->attr, &orig_attr);
 		goto out;
+	}
 	list_for_each_entry(child, &event->child_list, child_list) {
+		perf_event_modify_copy_attr(&orig_attr, &child->attr);
 		perf_event_modify_copy_attr(&child->attr, attr);
 		err = func(child, attr);
-		if (err)
+		if (err) {
+			perf_event_modify_copy_attr(&child->attr, &orig_attr);
 			goto out;
+		}
 	}
 out:
 	mutex_unlock(&event->child_mutex);
