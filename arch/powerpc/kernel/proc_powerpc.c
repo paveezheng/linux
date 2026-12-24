@@ -42,6 +42,7 @@ static int page_map_mmap( struct file *file, struct vm_area_struct *vma )
 }
 
 static const struct proc_ops page_map_proc_ops = {
+	.proc_flags	= PROC_ENTRY_PERMANENT,
 	.proc_lseek	= page_map_seek,
 	.proc_read_buf	= page_map_read,
 	.proc_mmap	= page_map_mmap,
