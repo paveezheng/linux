@@ -1230,13 +1230,12 @@ int reconfigure_super(struct fs_context *fc)
 		    bdev_read_only(sb->s_bdev))
 			return -EACCES;
 #endif
+		/* An error made the filesystem read-only until it is unmounted. */
+		if (!(fc->sb_flags & SB_RDONLY) && sb_emergency_ro(sb))
+			return -EROFS;
 		remount_rw = !(fc->sb_flags & SB_RDONLY) && sb_rdonly(sb);
 		remount_ro = (fc->sb_flags & SB_RDONLY) && !sb_rdonly(sb);
 	}
-
-	/* An error made the filesystem read-only until it is unmounted. */
-	if (remount_rw && sb_emergency_ro(sb))
-		return -EROFS;
 
 	if (remount_ro) {
 		if (!hlist_empty(&sb->s_pins)) {
