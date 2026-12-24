@@ -1107,6 +1107,8 @@ static bool __input_process_payload(struct xfrm_state *x, u32 data,
 
 				skb->protocol = protocol;
 				skb_mac_header_rebuild(skb);
+				if (old_mac)
+					old_mac = skb_mac_header(skb);
 				if (skb->mac_len)
 					eth_hdr(skb)->h_proto = skb->protocol;
 
@@ -1156,6 +1158,7 @@ static bool __input_process_payload(struct xfrm_state *x, u32 data,
 			if (old_mac) {
 				/* rebuild the mac header */
 				skb_set_mac_header(skb, -first_skb->mac_len);
+				skb->mac_len = first_skb->mac_len;
 				memcpy(skb_mac_header(skb), old_mac, first_skb->mac_len);
 				eth_hdr(skb)->h_proto = skb->protocol;
 			}
