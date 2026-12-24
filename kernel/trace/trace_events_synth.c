@@ -991,6 +991,13 @@ static int synth_event_reg(struct trace_event_call *call,
 
 	switch (type) {
 #ifdef CONFIG_PERF_EVENTS
+	case TRACE_REG_PERF_REGISTER:
+#endif
+	case TRACE_REG_REGISTER:
+		if (ret)
+			module_put(event->mod);
+		break;
+#ifdef CONFIG_PERF_EVENTS
 	case TRACE_REG_PERF_UNREGISTER:
 #endif
 	case TRACE_REG_UNREGISTER:
