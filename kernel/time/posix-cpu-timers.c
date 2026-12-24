@@ -1699,6 +1699,9 @@ static int do_cpu_nanosleep(const clockid_t which_clock, int flags,
 
 		spin_unlock_irq(&timer.it_lock);
 
+		if (error)
+			return expires ? error : 0;
+
 		if ((it.it_value.tv_sec | it.it_value.tv_nsec) == 0) {
 			/*
 			 * It actually did fire already.
