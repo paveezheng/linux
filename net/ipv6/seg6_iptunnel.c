@@ -223,7 +223,7 @@ static int __seg6_do_srh_encap(struct sk_buff *skb, struct ipv6_sr_hdr *osrh,
 	}
 #endif
 
-	hdr->payload_len = htons(skb->len - sizeof(struct ipv6hdr));
+	ipv6_set_payload_len(hdr, skb->len - sizeof(struct ipv6hdr));
 
 	skb_postpush_rcsum(skb, hdr, tot_len);
 
@@ -351,7 +351,7 @@ srcaddr:
 #endif
 
 out:
-	hdr->payload_len = htons(skb->len - sizeof(struct ipv6hdr));
+	ipv6_set_payload_len(hdr, skb->len - sizeof(struct ipv6hdr));
 
 	skb_postpush_rcsum(skb, hdr, tot_len);
 
@@ -404,7 +404,7 @@ static int __seg6_do_srh_inline(struct sk_buff *skb, struct ipv6_sr_hdr *osrh,
 	}
 #endif
 
-	hdr->payload_len = htons(skb->len - sizeof(struct ipv6hdr));
+	ipv6_set_payload_len(hdr, skb->len - sizeof(struct ipv6hdr));
 
 	skb_postpush_rcsum(skb, hdr, sizeof(struct ipv6hdr) + hdrlen);
 

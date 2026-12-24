@@ -921,7 +921,7 @@ pull:
 		}
 	}
 
-	iph->payload_len = htons(skb->len - sizeof(struct ipv6hdr));
+	ipv6_set_payload_len(iph, skb->len - sizeof(struct ipv6hdr));
 
 	skb_postpush_rcsum(skb, iph, srhoff);
 

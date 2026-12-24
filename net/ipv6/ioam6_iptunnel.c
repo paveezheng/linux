@@ -325,7 +325,7 @@ static int ioam6_do_encap(struct net *net, struct sk_buff *skb,
 	memcpy(hdr, inner_hdr, sizeof(*hdr));
 
 	hdr->nexthdr = NEXTHDR_HOP;
-	hdr->payload_len = cpu_to_be16(skb->len - sizeof(*hdr));
+	ipv6_set_payload_len(hdr, skb->len - sizeof(*hdr));
 	hdr->daddr = *tundst;
 
 	if (has_tunsrc)
