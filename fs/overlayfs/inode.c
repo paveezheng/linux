@@ -662,12 +662,30 @@ int ovl_real_fileattr_set(const struct path *realpath, struct file_kattr *fa)
 	return vfs_fileattr_set(mnt_idmap(realpath->mnt), realpath->dentry, fa);
 }
 
+static int ovl_check_journal_data_fl(struct dentry *dentry,
+				     const struct file_kattr *fa)
+{
+	struct file_kattr old_fa = { .flags_valid = true };
+	int err;
+
+	err = ovl_fileattr_get(dentry, &old_fa);
+	if (err)
+		return err;
+
+	if (((fa->flags ^ old_fa.flags) & FS_JOURNAL_DATA_FL) &&
+	    !capable(CAP_SYS_RESOURCE))
+		return -EPERM;
+
+	return 0;
+}
+
 int ovl_fileattr_set(const struct mnt_idmap *idmap,
 		     struct dentry *dentry, struct file_kattr *fa)
 {
 	struct inode *inode = d_inode(dentry);
 	struct path upperpath;
 	unsigned int flags;
+	bool was_upper;
 	int err;
 
 	/*
@@ -678,9 +696,27 @@ int ovl_fileattr_set(const struct mnt_idmap *idmap,
 	    !!(fa->flags & FS_CASEFOLD_FL) != OVL_FS(inode->i_sb)->casefold)
 		return -EOPNOTSUPP;
 
+	/*
+	 * Changing FS_JOURNAL_DATA_FL requires CAP_SYS_RESOURCE on ext4.
+	 * Check the caller's capability before overriding creds with the
+	 * mounter's creds, both before copy-up (to avoid an unprivileged
+	 * copy-up on denial) and after copy-up if a new upper inode was
+	 * created with a different FS_JOURNAL_DATA_FL state.
+	 */
+	err = ovl_check_journal_data_fl(dentry, fa);
+	if (err)
+		return err;
+
+	was_upper = ovl_dentry_upper(dentry);
 	err = ovl_copy_up(dentry);
 	if (!err) {
 		ovl_path_real(dentry, &upperpath);
+
+		if (!was_upper) {
+			err = ovl_check_journal_data_fl(dentry, fa);
+			if (err)
+				goto out;
+		}
 
 		err = ovl_want_write(dentry);
 		if (err)
